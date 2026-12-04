@@ -438,12 +438,15 @@ html,body{height:100%;overflow:hidden;background:#000}
 #replay:active{background:rgba(201,162,39,.25)}
 
 /* ===== 打赏作者（折叠） ===== */
-#support{position:fixed;left:50%;bottom:1.5%;transform:translateX(-50%);z-index:93;
+#support{position:fixed;left:50%;bottom:3%;transform:translateX(-50%);z-index:93;
   display:none;flex-direction:column-reverse;align-items:center;width:100%;max-width:330px}
 #support.show{display:flex}
-#supportBtn{background:none;border:0;color:rgba(201,162,39,.62);font-family:inherit;
-  font-size:11.5px;letter-spacing:3px;padding:7px 12px}
-#supportBtn:active{color:#e8d9a0}
+#supportBtn{background:rgba(10,9,7,.9);border:1px solid rgba(201,162,39,.78);
+  border-radius:22px;color:#f2e3ab;font-family:inherit;font-size:13.5px;letter-spacing:2px;
+  padding:10px 22px;margin-bottom:8px;box-shadow:0 0 16px rgba(201,162,39,.42);
+  text-shadow:0 0 8px rgba(201,162,39,.55)}
+#supportBtn::before{content:'★ ';color:#f0cf6a}
+#supportBtn:active{background:rgba(201,162,39,.28);color:#fff6d8}
 #supportCard{display:none;margin-top:6px;padding:14px 16px 16px;border:1px solid rgba(201,162,39,.42);
   border-radius:3px;background:rgba(6,6,8,.9);text-align:center}
 #support.open #supportCard{display:block}
@@ -1112,6 +1115,19 @@ function stopAudio(){
   elVbtn.textContent = '▶';
 }
 
+var warnedOnce = 0;
+function voiceWarn(msg){
+  if(warnedOnce >= 4) return;
+  warnedOnce++;
+  var d = document.createElement('div');
+  d.textContent = '（' + msg + '，点右上角 ▶ 可重播）';
+  d.style.cssText = 'position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:99;'
+    + 'font-size:11.5px;color:#e8d9a0;background:rgba(0,0,0,.78);border:1px solid rgba(201,162,39,.4);'
+    + 'padding:6px 12px;border-radius:3px;letter-spacing:1px;pointer-events:none';
+  document.body.appendChild(d);
+  setTimeout(function(){ d.style.transition = 'opacity .5s'; d.style.opacity = '0'; }, 2600);
+  setTimeout(function(){ try{ d.remove(); }catch(e){} }, 3300);
+}
 function playVoice(vid, cb){
   stopAudio();
   playing = true;
@@ -1124,8 +1140,14 @@ function playVoice(vid, cb){
     if(cb) cb();
   }
   a.onended = fin;
-  a.onerror = fin;
-  a.play().catch(fin);
+  a.onerror = function(){ voiceWarn('这句没有音频文件'); fin(); };
+  var pr = a.play();
+  if(pr && pr.catch){
+    pr.catch(function(){
+      voiceWarn('浏览器拦了自动播放');
+      fin();
+    });
+  }
 }
 
 /* 打完整句 + 语音播完 之前，不能点下一句 */
@@ -1193,8 +1215,26 @@ document.getElementById('intro').addEventListener('click', function(){
   document.getElementById('notice').classList.add('show');
 });
 
+/* 音频解锁：浏览器（尤其 QQ/X5 内核）没拿到手势不许播媒体，
+   所以「开始游戏」这一下先把播放权限要下来 */
+function unlockAudio(){
+  try{
+    var a = new Audio('assets/z02.mp3');
+    a.volume = 0;
+    var p = a.play();
+    if(p && p.then){ p.then(function(){ setTimeout(function(){ try{a.pause();}catch(e){} }, 240); })
+                      .catch(function(){}); }
+    else { setTimeout(function(){ try{a.pause();}catch(e){} }, 240); }
+  }catch(e){}
+  try{
+    var AC2 = window.AudioContext || window.webkitAudioContext;
+    if(AC2){ var ctx = new AC2(); if(ctx.state === 'suspended') ctx.resume(); }
+  }catch(e){}
+}
+document.addEventListener('touchstart', function once(){ unlockAudio(); }, {once:true, passive:true});
 document.getElementById('goBtn').addEventListener('click', function(ev){
   ev.stopPropagation();
+  unlockAudio();
   startGame();
 });
 
