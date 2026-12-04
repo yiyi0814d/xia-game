@@ -429,6 +429,37 @@ html,body{height:100%;overflow:hidden;background:#000}
 #fx .red.flick{animation:redIn .85s ease forwards,flick 2.4s ease-in-out infinite 1s}
 @keyframes flick{0%,100%{opacity:.93}45%{opacity:.38}58%{opacity:.95}}
 
+
+/* ===== 病娇结局·加强版 ===== */
+#fx .ph.bgA{inset:0;width:100%;height:100%;opacity:.52;
+  filter:contrast(1.18) saturate(1.05);animation:kb 16s ease-out forwards}
+@keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.22)}}
+#fx .ph.slice{opacity:0;border:1px solid rgba(224,11,30,.42);
+  box-shadow:0 0 26px rgba(224,11,30,.35),0 10px 30px rgba(0,0,0,.7);
+  animation:sliceIn .8s ease forwards}
+@keyframes sliceIn{from{opacity:0;filter:blur(4px)}
+  to{opacity:.94;filter:blur(0)}}
+#fx.a{animation:heartShake 5.6s ease-in-out infinite}
+@keyframes heartShake{0%,100%{transform:translate(0,0)}
+  47%{transform:translate(-1.4px,1px)}53%{transform:translate(1.4px,-1px)}}
+#fx.b{animation:madShake 3.4s ease-in-out infinite}
+@keyframes madShake{0%,100%{transform:translate(0,0)}
+  30%{transform:translate(-2px,1px)}60%{transform:translate(2px,-1.5px)}
+  80%{transform:translate(-1px,-1px)}}
+#fx .red{animation:redIn .85s ease forwards,jit 2.6s ease-in-out 1s infinite}
+@keyframes jit{0%,100%{transform:translate(0,0) scale(1)}
+  45%{transform:translate(-1.5px,1px) scale(1.01)}
+  60%{transform:translate(1.5px,-1px) scale(.995)}}
+#fx .sub{position:absolute;color:rgba(224,11,30,.9);font-weight:700;
+  font-size:15px;letter-spacing:2px;opacity:0;white-space:nowrap;
+  text-shadow:0 0 10px rgba(224,11,30,.8),0 0 26px rgba(224,11,30,.45);
+  animation:subIn 1.1s ease forwards}
+@keyframes subIn{from{opacity:0;transform:translateY(8px) scale(.94)}
+  to{opacity:.88;transform:translateY(0) scale(1)}}
+#fx .vline{position:absolute;left:0;right:0;height:1px;background:rgba(224,11,30,.28);
+  animation:vlineFade 3s ease forwards;opacity:0}
+@keyframes vlineFade{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+
 /* ================= 重新开始 ================= */
 #replay{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:92;
   display:none;padding:11px 36px;border:1px solid rgba(201,162,39,.75);
@@ -1239,6 +1270,21 @@ document.getElementById('goBtn').addEventListener('click', function(ev){
 });
 
 /* ============ 结局特效 ============ */
+function stackVoices(list){
+  if(!window.__fxAudios) window.__fxAudios = [];
+  list.forEach(function(o){
+    setTimeout(function(){
+      try{
+        var a = new Audio('assets/' + o.f + '.mp3');
+        a.volume = o.v;
+        if(o.r) a.playbackRate = o.r;
+        a.play().catch(function(){});
+        window.__fxAudios.push(a);
+      }catch(e){}
+    }, o.t || 0);
+  });
+}
+
 function showEndFx(type){
   var fx = document.getElementById('fx');
   var layer = fx.querySelector('.layer');
@@ -1247,7 +1293,7 @@ function showEndFx(type){
 
   function red(txt, x, y, size, rot, delay, z){
     var d = document.createElement('div');
-    d.className = 'red' + (Math.random() < .5 ? ' flick' : '');
+    d.className = 'red';
     d.textContent = txt;
     d.style.left = x + '%';
     d.style.top = y + '%';
@@ -1257,31 +1303,144 @@ function showEndFx(type){
     if(z) d.style.zIndex = z;
     layer.appendChild(d);
   }
+  function sub(txt, x, y, size, delay){
+    var d = document.createElement('div');
+    d.className = 'sub';
+    d.textContent = txt;
+    d.style.left = x + '%';
+    d.style.top = y + '%';
+    if(size) d.style.fontSize = size + 'px';
+    d.style.animationDelay = delay + 's';
+    layer.appendChild(d);
+  }
+  function photo(l, t, w, h, rot, i){
+    var d = document.createElement('div');
+    d.className = 'ph' + (type === 'a' ? ' slice' : '');
+    d.style.left = l + '%';
+    d.style.top = t + '%';
+    d.style.width = w + '%';
+    d.style.height = h + '%';
+    d.style.transform = 'rotate(' + rot + 'deg)';
+    d.style.zIndex = i;
+    d.style.animationDelay = (i * .12) + 's';
+    layer.appendChild(d);
+  }
+  function line(y, delay){
+    var d = document.createElement('div');
+    d.className = 'vline';
+    d.style.top = y + '%';
+    d.style.animationDelay = delay + 's';
+    layer.appendChild(d);
+  }
 
   if(type === 'a'){
+    /* ============ 选了他：你选了我，我好开心 ============ */
     var bg = document.createElement('div');
-    bg.className = 'ph';
+    bg.className = 'ph bgA';
     layer.appendChild(bg);
-    var P1 = [[7,11,26,-7],[61,7,21,6],[29,25,31,-4],[70,33,19,9],
-              [4,41,23,-8],[51,51,29,5],[15,63,21,-6],[65,69,25,8]];
-    P1.forEach(function(p, i){ red('我也喜欢你', p[0], p[1], p[2], p[3], i * .2); });
+
+    photo(6, 6, 34, 25, -7, 1);
+    photo(58, 26, 33, 24, 6, 2);
+    photo(16, 56, 35, 25, -4, 3);
+
+    red('你选了我', 10, 8, 46, -5, .05, 30);
+    red('我好开心', 24, 24, 42, 4, .45, 30);
+    red('你选了我', 6, 42, 48, -6, .95, 30);
+    red('我好开心', 18, 60, 44, 5, 1.45, 30);
+    red('你选了我', 12, 78, 40, -3, 1.95, 30);
+
+    sub('我早就知道', 70, 14, 16, .6);
+    sub('开心', 4, 30, 18, .8);
+    sub('开心 开心', 62, 52, 17, 1.1);
+    sub('你终于看到我了', 8, 70, 15, 1.5);
+    sub('我一直在等你选', 52, 84, 15, 1.8);
+    sub('别想反悔', 74, 70, 16, 2.1);
+
+    line(34, .2); line(52, 1.0); line(74, 1.6);
+
+    /* 第一波：五条声音一次性叠上来 */
+    stackVoices([
+      {f:'qh1', t:0,    v:1.0},
+      {f:'qh3', t:110,  v:.85, r:.94},
+      {f:'qh2', t:280,  v:.8},
+      {f:'qh4', t:430,  v:.62, r:1.07},
+      {f:'qh5', t:600,  v:.88, r:.92}
+    ]);
+    /* 第二波：隔一段再来一次，越叠越乱 */
+    setTimeout(function(){
+      if(fx.className.indexOf('show') < 0) return;
+      stackVoices([
+        {f:'qh2', t:0,   v:.7,  r:1.12},
+        {f:'qh1', t:180, v:.85, r:.9},
+        {f:'qh5', t:420, v:.7,  r:.95},
+        {f:'qh4', t:760, v:.55, r:1.15}
+      ]);
+      red('我好开心', 30, 34, 40, 3, 0, 31);
+      sub('开心开心开心', 40, 46, 18, .2);
+    }, 2900);
+    setTimeout(function(){
+      if(fx.className.indexOf('show') < 0) return;
+      stackVoices([
+        {f:'qh3', t:0,   v:1.0, r:.9},
+        {f:'qh1', t:150, v:.8,  r:1.05},
+        {f:'qh2', t:520, v:.6,  r:1.2}
+      ]);
+      red('你是我的了', 14, 52, 38, -4, 0, 31);
+      sub('一直是', 68, 40, 17, .3);
+    }, 6200);
+
   } else {
-    var L = [[5,9,41,50,-9],[47,5,39,48,7],[23,29,43,53,-4],
-             [57,39,37,47,11],[9,49,39,49,-6],[39,61,41,51,5]];
-    L.forEach(function(a, i){
-      var d = document.createElement('div');
-      d.className = 'ph';
-      d.style.left = a[0] + '%';
-      d.style.top = a[1] + '%';
-      d.style.width = a[2] + '%';
-      d.style.height = a[3] + '%';
-      d.style.transform = 'rotate(' + a[4] + 'deg)';
-      d.style.zIndex = i;
-      d.style.opacity = .86;
-      layer.appendChild(d);
-    });
-    var P2 = [[8,18,25,-8],[53,24,21,7],[25,50,29,-5],[59,62,23,9]];
-    P2.forEach(function(p, i){ red('为什么不选我', p[0], p[1], p[2], p[3], i * .28, 20); });
+    /* ============ 没选他：为什么不选我 ============ */
+    var L = [[5,9,41,26,-9],[47,5,39,24,7],[23,29,43,26,-4],
+             [57,39,37,24,11],[9,49,39,25,-6],[39,61,41,25,5],
+             [60,8,30,18,-12],[14,80,32,18,8]];
+    L.forEach(function(a, i){ photo(a[0], a[1], a[2], a[3], a[4], i + 1); });
+
+    red('为什么不选我', 6, 16, 30, -8, .05, 40);
+    red('为什么不选我', 40, 24, 26, 7, .35, 40);
+    red('为什么不选我', 14, 38, 34, -5, .7, 40);
+    red('为什么不选我', 36, 52, 28, 9, 1.05, 40);
+    red('为什么不选我', 8, 66, 32, -7, 1.4, 40);
+    red('为什么不选我', 42, 78, 26, 4, 1.75, 40);
+
+    sub('为什么', 66, 34, 20, .9);
+    sub('为什么', 4, 28, 19, 1.2);
+    sub('选我', 74, 56, 22, 1.5);
+    sub('选我 选我', 20, 86, 18, 1.8);
+    sub('他哪里比我好', 34, 12, 16, 2.0);
+    sub('你说啊', 62, 70, 18, 2.2);
+    sub('我一直在这里', 18, 4, 14, 2.4);
+
+    line(30, .3); line(48, .9); line(64, 1.5); line(84, 2.0);
+
+    stackVoices([
+      {f:'bw1', t:0,   v:1.0},
+      {f:'bw3', t:90,  v:.82, r:.93},
+      {f:'bw2', t:300, v:.78, r:1.08},
+      {f:'bw4', t:520, v:.66, r:1.0},
+      {f:'bw5', t:760, v:.85, r:.95}
+    ]);
+    setTimeout(function(){
+      if(fx.className.indexOf('show') < 0) return;
+      stackVoices([
+        {f:'bw2', t:0,   v:.7,  r:1.15},
+        {f:'bw1', t:200, v:.9,  r:.9},
+        {f:'bw5', t:500, v:.72, r:.93},
+        {f:'bw4', t:820, v:.6,  r:1.18}
+      ]);
+      red('为什么不选我', 20, 30, 32, -3, 0, 41);
+      sub('为什么为什么', 44, 44, 19, .2);
+    }, 3100);
+    setTimeout(function(){
+      if(fx.className.indexOf('show') < 0) return;
+      stackVoices([
+        {f:'bw3', t:0,   v:1.0, r:.88},
+        {f:'bw1', t:160, v:.85, r:1.06},
+        {f:'bw2', t:560, v:.65, r:1.25}
+      ]);
+      red('为什么不选我', 10, 46, 36, 5, 0, 41);
+      sub('选我', 70, 30, 20, .3);
+    }, 6500);
   }
 
   setTimeout(function(){
