@@ -8273,17 +8273,9 @@ function xycPrompt(){
 function openChat(){
   click();
   other.classList.add('show');
-  other.innerHTML = '<div class="ghead"><button class="mini grey" id="gBack">退出</button>'
-    + '<h2>说说话</h2><button class="mini grey" id="xycSet">设置</button></div>'
-    + '<div id="xycLog" class="xycLog"></div>'
-    + '<div class="xycBar"><input id="xycIn" class="xycIn" placeholder="跟他说点什么…" autocomplete="off">'
-    + '<button id="xycSend" class="xycSend">说</button></div>';
-  other.querySelector('#gBack').onclick = function(){ click(); openOther(); };
-  other.querySelector('#xycSet').onclick = function(){ click(); xycSetUI(); };
-  other.querySelector('#xycSend').onclick = function(){ click(); xycSend(); };
-  var inp = other.querySelector('#xycIn');
-  inp.onkeydown = function(e){ if(e.key === 'Enter'){ xycSend(); } };
-  xycPaint();
+  other.innerHTML = '<div class="ghead"><button class="mini grey" id="gBack">退出</button><h2>说说话</h2></div>'
+    + '<iframe id="xyFrame" src="xiachat.html" style="flex:1;min-height:0;width:100%;border:1px solid #cfbf9f;border-radius:10px;background:#f3ead9;"></iframe>';
+  other.querySelector('#gBack').onclick = function(){ click(); other.innerHTML=''; openOther(); };
 }
 function xycPaint(){
   var box = other.querySelector('#xycLog'); if(!box) return;
