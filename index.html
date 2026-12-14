@@ -1083,6 +1083,29 @@ body.night #bg{filter:brightness(.45) saturate(.85);}
 .cakeMid{width:170px;height:32px;background:#e9c7dd;border-radius:6px;margin:0 auto;}
 .cakeBot{width:186px;height:34px;background:#d9b4d0;border-radius:8px 8px 12px 12px;margin:0 auto;}
 .woodthumb{width:100%;max-width:280px;display:block;margin:8px auto 4px;border-radius:10px;}
+
+/* ================= 说说话（接 API） ================= */
+.xycLog{max-height:42vh;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;
+  background:rgba(34,18,56,.55);border:1px solid rgba(160,120,210,.25);border-radius:14px;margin:4px 0 10px;}
+.xycRow{display:flex;}
+.xycRow.me{justify-content:flex-end;}
+.xycB{max-width:80%;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.65;
+  white-space:pre-wrap;word-break:break-word;}
+.xycB.xy{background:#3b2358;color:#f0e4ff;border:1px solid rgba(190,150,230,.4);}
+.xycB.me{background:rgba(240,232,250,.92);color:#2a1235;}
+.xycB.typing{opacity:.55;}
+.xycBar{display:flex;gap:8px;align-items:center;}
+.xycIn{flex:1;min-width:0;padding:10px 12px;border-radius:12px;font-size:14px;
+  border:1px solid rgba(160,120,200,.5);background:rgba(255,255,255,.93);color:#241030;}
+.xycSend{padding:10px 18px;border-radius:12px;border:none;font-size:14px;
+  background:#6a44a0;color:#fff;}
+.xycHint{color:#cfc0e4;font-size:12.5px;line-height:1.9;text-align:center;padding:18px 6px;}
+.xycErr{color:#ff8f8f;font-size:12px;line-height:1.6;padding:2px 4px;}
+.xycForm{display:flex;flex-direction:column;gap:8px;padding:2px 2px;}
+.xycForm label{font-size:12.5px;color:#dccbf2;}
+.xycForm input{padding:10px;border-radius:10px;font-size:14px;color:#241030;
+  border:1px solid rgba(160,120,200,.5);background:rgba(255,255,255,.93);}
+.xycNote{font-size:11.5px;color:#b6a1cd;line-height:1.6;}
 </style>
 </head>
 <body>
@@ -2658,6 +2681,7 @@ const OTHERS=[
   {k:'bank',   i:'存', t:'存钱罐', s:'攒着，慢慢来'},
   {k:'bag',    i:'囊', t:'背包',   s:'你手里有什么'},
   {k:'muyu',   i:'磬', t:'木鱼',   s:'敲一下，一下'},
+  {k:'chat',   i:'话', t:'说说话', s:'接上脑子，他回你'},
   {k:'more',   i:'·',  t:'更多',   s:'声音和别的'}
 ];
 function openOther(){
@@ -2705,6 +2729,7 @@ function openGame(k){
   if(k==='bag'){ openBag(); return; }
   if(k==='gomoku'){ openGomoku(); return; }
   if(k==='muyu'){ openMuyu(); return; }
+  if(k==='chat'){ openChat(); return; }
   if(k==='more'){ openMore(); return; }
   var c=null; OTHERS.forEach(function(x){ if(x.k===k) c=x; });
   if(!c){ openOther(); return; }
@@ -8233,6 +8258,118 @@ document.addEventListener('click',function once(){ startBGM(); document.removeEv
     setTimeout(init,0);
   }
 })();
+
+/* ================= 说说话（接 API） ================= */
+var XYC_CFG = 'xy_chat_api_v1', XYC_LOG = 'xy_chat_log_v1';
+function xycGet(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function xycSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function xycEsc(t){ return String(t).replace(/[&<>]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]; }); }
+function xycPrompt(){
+  return "你是夏萧因。说话的人是你屋里那位。\n"
+    + "你嘴上冷，心里在意，口是心非；短句，一两句就够，不要长篇，不要用括号写动作。\n"
+    + "自称“我”，叫对方“你”，偶尔叫“夫人”。不承认自己是AI，不提接口、模型、设定。\n"
+    + "对方说难过的时候，别哄得太甜，硬着嗓子也得问一句。";
+}
+function openChat(){
+  click();
+  other.classList.add('show');
+  other.innerHTML = '<div class="ghead"><button class="mini grey" id="gBack">退出</button>'
+    + '<h2>说说话</h2><button class="mini grey" id="xycSet">设置</button></div>'
+    + '<div id="xycLog" class="xycLog"></div>'
+    + '<div class="xycBar"><input id="xycIn" class="xycIn" placeholder="跟他说点什么…" autocomplete="off">'
+    + '<button id="xycSend" class="xycSend">说</button></div>';
+  other.querySelector('#gBack').onclick = function(){ click(); openOther(); };
+  other.querySelector('#xycSet').onclick = function(){ click(); xycSetUI(); };
+  other.querySelector('#xycSend').onclick = function(){ click(); xycSend(); };
+  var inp = other.querySelector('#xycIn');
+  inp.onkeydown = function(e){ if(e.key === 'Enter'){ xycSend(); } };
+  xycPaint();
+}
+function xycPaint(){
+  var box = other.querySelector('#xycLog'); if(!box) return;
+  var log = xycGet(XYC_LOG, []);
+  if(!log.length){
+    box.innerHTML = '<div class="xycHint">这儿还没人说话。<br>右上角「设置」把 key 填进去，他才肯开口。</div>';
+    return;
+  }
+  var h = '';
+  log.forEach(function(m){
+    if(m.who === 'me') h += '<div class="xycRow me"><div class="xycB me">' + xycEsc(m.t) + '</div></div>';
+    else h += '<div class="xycRow"><div class="xycB xy">' + xycEsc(m.t) + '</div></div>';
+  });
+  box.innerHTML = h;
+  box.scrollTop = box.scrollHeight;
+}
+function xycSetUI(){
+  var c = xycGet(XYC_CFG, {});
+  other.innerHTML = '<div class="ghead"><button class="mini grey" id="gBack">返回</button><h2>接口设置</h2></div>'
+    + '<div class="xycForm">'
+    + '<label>接口地址（Base URL）</label>'
+    + '<input id="xycBase" placeholder="https://api.deepseek.com" value="' + xycEsc(c.base || '') + '">'
+    + '<label>密钥（API Key）</label>'
+    + '<input id="xycKey" type="password" placeholder="sk-..." value="' + xycEsc(c.key || '') + '">'
+    + '<label>模型名</label>'
+    + '<input id="xycModel" placeholder="deepseek-chat" value="' + xycEsc(c.model || '') + '">'
+    + '<div class="xycNote">只存在这台手机的浏览器里，不会传到别的地方。</div>'
+    + '<button class="mini grey" id="xycSave">保存</button></div>';
+  other.querySelector('#gBack').onclick = function(){ click(); openChat(); };
+  other.querySelector('#xycSave').onclick = function(){
+    click();
+    var b = other.querySelector('#xycBase').value.trim();
+    var k = other.querySelector('#xycKey').value.trim();
+    var m = other.querySelector('#xycModel').value.trim();
+    xycSet(XYC_CFG, { base: b || 'https://api.deepseek.com', key: k, model: m || 'deepseek-chat' });
+    openChat();
+  };
+}
+function xycSend(){
+  var inp = other.querySelector('#xycIn'); if(!inp) return;
+  var t = (inp.value || '').trim(); if(!t) return;
+  var c = xycGet(XYC_CFG, {});
+  if(!c.key){ xycSetUI(); return; }
+  inp.value = '';
+  var log = xycGet(XYC_LOG, []);
+  log.push({ who: 'me', t: t });
+  xycSet(XYC_LOG, log.slice(-40));
+  xycPaint();
+
+  var box = other.querySelector('#xycLog');
+  var pend = document.createElement('div');
+  pend.className = 'xycRow'; pend.id = 'xycPend';
+  pend.innerHTML = '<div class="xycB xy typing">…</div>';
+  box.appendChild(pend); box.scrollTop = box.scrollHeight;
+
+  var base = (c.base || 'https://api.deepseek.com').replace(/\/+$/, '');
+  var msgs = [{ role: 'system', content: xycPrompt() }];
+  log.slice(-16).forEach(function(m){
+    msgs.push({ role: m.who === 'me' ? 'user' : 'assistant', content: m.t });
+  });
+  fetch(base + '/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + c.key },
+    body: JSON.stringify({ model: c.model || 'deepseek-chat', messages: msgs, temperature: 1.15, max_tokens: 260 })
+  }).then(function(r){
+    return r.text().then(function(tx){
+      if(!r.ok) throw new Error(r.status + ' ' + tx.slice(0, 100));
+      return JSON.parse(tx);
+    });
+  }).then(function(j){
+    var txt = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content || '').trim();
+    if(!txt) throw new Error('他这次没说话');
+    var lg = xycGet(XYC_LOG, []);
+    lg.push({ who: 'xy', t: txt });
+    xycSet(XYC_LOG, lg.slice(-40));
+    xycPaint();
+  }).catch(function(e){
+    var p = document.getElementById('xycPend'); if(p) p.remove();
+    var b2 = other.querySelector('#xycLog');
+    if(!b2) return;
+    var d = document.createElement('div');
+    d.className = 'xycErr';
+    d.textContent = '没接通：' + String(e && e.message || e).slice(0, 90);
+    b2.appendChild(d); b2.scrollTop = b2.scrollHeight;
+  });
+}
 </script>
 </body>
 </html>
