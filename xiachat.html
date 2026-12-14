@@ -146,6 +146,19 @@ var H = load(K_HIST, []);
 var C = load(K_CFG, null) || { base:'https://api.deepseek.com', key:'', model:'deepseek-chat', persona:'' };
 if(!C.persona) C.persona = DEFAULT_PERSONA;
 if(!D.bg || !BG[D.bg]) D.bg = 'room';
+/* 从旧版「说说话」把 key 和聊天记录接过来（同一域名下） */
+try{
+  var oldc = JSON.parse(localStorage.getItem('xy_chat_api_v1') || 'null');
+  if(oldc && oldc.key && !localStorage.getItem(K_CFG)){
+    C.base = oldc.base || C.base; C.key = oldc.key; C.model = oldc.model || C.model;
+    save(K_CFG, C);
+  }
+  var oldlog = JSON.parse(localStorage.getItem('xy_chat_log_v1') || 'null');
+  if(oldlog && oldlog.length && !H.length){
+    H = oldlog.map(function(m){ return { who: m.who === 'me' ? 'me' : 'xy', t: m.t }; });
+    save(K_HIST, H);
+  }
+}catch(e){}
 
 function $ (id){ return document.getElementById(id); }
 var logEl = $('log'), inp = $('inp'), sendBtn = $('send'), panel = $('panel');
